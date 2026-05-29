@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0a1e" />
+  <title>सेनन सरप्राइज - क ख सिकाइ मैदान 🌟</title>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@900&display=swap" rel="stylesheet" />
+  
+  <style>
+    :root {
+      --night: #0d0a1e;
+      --pink: #f43f8e;
+      --cyan: #22d3ee;
+      --yellow: #fde047;
+      --font-fun: 'Baloo 2', cursive;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #1a103c 0%, var(--night) 100%);
+      font-family: var(--font-fun);
+      color: #fff;
+      height: 100vh;
+    }
+
+    /* Primary Container layout */
+    .sandbox-container {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .header-prompt {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--yellow);
+      text-align: center;
+      margin: 30px 0 10px 0;
+      text-shadow: 0 0 20px rgba(253, 224, 71, 0.4);
+    }
+
+    .sub-prompt {
+      font-size: 1.2rem;
+      color: rgba(255, 255, 255, 0.6);
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    /* Grid Layout */
+    .alphabet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 1100px;
+      padding-bottom: 80px;
+    }
+
+    /* Tactile Cards */
+    .alphabet-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      padding: 25px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.2s, background-color 0.2s;
+    }
+
+    .alphabet-card:active {
+      transform: scale(0.9);
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    .letter-glyph {
+      font-size: 5rem;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(135deg, #fff 40%, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .association-emoji {
+      font-size: 3.5rem;
+      margin-top: 10px;
+    }
+
+    /* Handwriting Overlays */
+    .tracing-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: radial-gradient(circle at 50% 50%, #161233 0%, var(--night) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .tracing-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .huge-hollow-letter {
+      font-size: 30rem;
+      font-weight: 900;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.01);
+      -webkit-text-stroke: 6px rgba(34, 211, 238, 0.35);
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      cursor: crosshair;
+    }
+
+    .exit-button {
+      position: absolute;
+      top: 30px;
+      left: 30px;
+      z-index: 50;
+      font-size: 3.5rem;
+      cursor: pointer;
+    }
+
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particle-canvas"></canvas>
+
+  <div class="sandbox-container">
+    <div class="header-prompt">सेनन सरप्राइज क ख सिकाइ मैदान 🌟</div>
+    <div class="sub-prompt">अक्षर छुनुहोस् र कपिमा कोर्न सिक्नुहोस्!</div>
+    <div class="alphabet-grid" id="main-grid"></div>
+  </div>
+
+  <div class="tracing-overlay" id="trace-view">
+    <div class="exit-button" id="close-trace">🎈</div>
+    <div class="huge-hollow-letter" id="hollow-guide">क</div>
+    <canvas id="paint-canvas"></canvas>
+  </div>
+
+  <script>
+    const ALP_DATA = [
+      { letter: "क", word: "काग", emoji: "🦅" }, { letter: "ख", word: "खरायो", emoji: "🐰" },
+      { letter: "ग", word: "गाई", emoji: "🐄" }, { letter: "घ", word: "घडी", emoji: "⌚" },
+      { letter: "ङ", word: "ङलो", emoji: "🐔" }, { letter: "च", word: "चरा", emoji: "🐦" },
+      { letter: "छ", word: "छाता", emoji: "🌂" }, { letter: "ज", word: "जहाज", emoji: "✈️" },
+      { letter: "झ", word: "झण्डा", emoji: "🇳🇵" }, { letter: "ञ", word: "ञाँसी", emoji: "🐈" },
+      { letter: "ट", word: "टपरी", emoji: "🍃" }, { letter: "ठ", word: "ठेट्नो", emoji: "🌽" },
+      { letter: "ड", word: "डमरु", emoji: "🪘" }, { letter: "ढ", word: "ढुकुर", emoji: "🕊️" },
+      { letter: "ण", word: "बाण", emoji: "🏹" }, { letter: "त", word: "तराजु", emoji: "⚖️" },
+      { letter: "थ", word: "थर्मस", emoji: "🏺" }, { letter: "द", word: "दही", emoji: "🥛" },
+      { letter: "ध", word: "धनुष", emoji: "🏹" }, { letter: "न", word: "नारिवल", emoji: "🥥" },
+      { letter: "प", word: "पङ्खा", emoji: "🪭" }, { letter: "फ", word: "फर्सी", emoji: "🎃" },
+      { letter: "ब", word: "बल्छी", emoji: "🪝" }, { letter: "भ", word: "भेडा", emoji: "🐑" },
+      { letter: "म", word: "मकै", emoji: "🌽" }, { letter: "य", word: "यज्ञ", emoji: "🔥" },
+      { letter: "र", word: "रथ", emoji: "🛒" }, { letter: "ल", word: "लसुन", emoji: "🧄" },
+      { letter: "व", word: "वक", emoji: "🪿" }, { letter: "श", word: "शङ्ख", emoji: "🐚" },
+      { letter: "ष", word: "षट्कोण", emoji: "⬡" }, { letter: "स", word: "सलाई", emoji: "🥢" },
+      { letter: "ह", word: "हात्ती", emoji: "🐘" }
+    ];
+
+    let audioCtx = null;
+    let isDrawing = false;
+    let strokePoints = [];
+
+    // Synthesize warm pentatonic xylophone sounds
+    function playSound(freq) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now); osc.stop(now + 0.35);
+      } catch (e) {}
+    }
+
+    function speakText(msg) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(msg);
+      u.lang = 'ne-NP'; u.rate = 0.75; u.pitch = 1.25;
+      window.speechSynthesis.speak(u);
+    }
+
+    /* --- Particle Engine FX --- */
+    const pCanvas = document.getElementById('particle-canvas');
+    const pCtx = pCanvas.getContext('2d');
+    let particles = [];
+
+    function burst(x, y, color = '#22d3ee') {
+      for (let i = 0; i < 20; i++) {
+        particles.push({
+          x, y, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 12 - 2,
+          r: Math.random() * 5 + 3, op: 1, color
+        });
+      }
+    }
+
+    function renderParticles() {
+      pCanvas.width = window.innerWidth; pCanvas.height = window.innerHeight;
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      particles = particles.filter(p => p.op > 0);
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.op -= 0.025;
+        pCtx.globalAlpha = Math.max(0, p.op);
+        pCtx.beginPath(); pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        pCtx.fillStyle = p.color; pCtx.fill();
+      });
+      requestAnimationFrame(renderParticles);
+    }
+    requestAnimationFrame(renderParticles);
+
+    /* --- UI Construction & Interaction Handling --- */
+    const grid = document.getElementById('main-grid');
+    const traceView = document.getElementById('trace-view');
+    const paintCanvas = document.getElementById('paint-canvas');
+    const paintCtx = paintCanvas.getContext('2d');
+    const hollowGuide = document.getElementById('hollow-guide');
+
+    ALP_DATA.forEach((item, index) => {
+      const card = document.createElement('div');
+      card.className = 'alphabet-card';
+      card.innerHTML = `<div class="letter-glyph">${item.letter}</div><div class="association-emoji">${item.emoji}</div>`;
+
+      card.onpointerdown = (e) => {
+        if (navigator.vibrate) navigator.vibrate(50);
+        const notes = [261.63, 293.66, 329.63, 392.00, 440.00];
+        playSound(notes[index % notes.length]);
+        burst(e.clientX, e.clientY, '#f43f8e');
+
+        // Fire Handwriting Canvas Sandbox Engine Mode
+        hollowGuide.innerText = item.letter;
+        paintCanvas.width = window.innerWidth;
+        paintCanvas.height = window.innerHeight;
+        
+        paintCtx.lineWidth = 26; paintCtx.lineCap = 'round'; paintCtx.lineJoin = 'round';
+        paintCtx.strokeStyle = '#f43f8e';
+
+        traceView.classList.add('active');
+        speakText(`${item.letter} बाट ${item.word} - कपिमा कोर्नुहोस्`);
+      };
+      grid.appendChild(card);
+    });
+
+    // Close Sandbox
+    document.getElementById('close-trace').onpointerdown = () => {
+      traceView.classList.remove('active');
+      paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+      strokePoints = [];
+    };
+
+    /* --- Drawing Layer Triggers --- */
+    const getXY = (e) => {
+      const r = paintCanvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    paintCanvas.onpointerdown = (e) => {
+      isDrawing = true;
+      const pt = getXY(e);
+      paintCtx.beginPath(); paintCtx.moveTo(pt.x, pt.pt);
+      strokePoints.push(pt);
+    };
+
+    paintCanvas.onpointermove = (e) => {
+      if (!isDrawing) return;
+      const pt = getXY(e);
+      paintCtx.lineTo(pt.x, pt.y); paintCtx.stroke();
+
+      if (Math.random() > 0.85) {
+        playSound(300 + (window.innerHeight - pt.y)); // Procedural scale feedback height mapping
+        burst(pt.x, pt.y, '#fde047');
+      }
+      strokePoints.push(pt);
+    };
+
+    paintCanvas.onpointerup = () => {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (strokePoints.length > 15) {
+        if (navigator.vibrate) navigator.vibrate([40, 40]);
+        speakText("धेरै राम्रो!");
+        setTimeout(() => {
+          traceView.classList.remove('active');
+          paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+        }, 1200);
+      }
+      strokePoints = [];
+    };
+  </script>
+</body>
+</html>
